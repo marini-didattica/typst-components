@@ -302,8 +302,10 @@ appended automatically. `publish` defaults to `false`; when the site build sees
 generates `correzione.pdf` in a folder named by `name` (default: the correction
 folder, e.g. `prova-1`) inside every present student's private area. If that
 folder already exists the build fails, unless `"force-publish": true` replaces
-its whole content. `title`, `subtitle` and `import-answers` are optional
-defaults. The legacy `test-json` field still accepts an explicit path.
+its whole content. `absent` lists the students of the class who did not sit the
+exam: they do not need a correction descriptor, only their slug in this array.
+`title`, `subtitle` and `import-answers` are optional defaults. The legacy
+`test-json` field still accepts an explicit path.
 
 ## JSON-driven corrections
 
@@ -342,14 +344,18 @@ A student who sat another section's test can override the manifest default:
 come from the overridden test. Statistics group students by effective test, so
 answers from different tests are never compared with each other.
 
-An absent student needs only:
+Absent students are listed once in the cohort manifest, so they do not need a
+correction file:
 
 ```json
-{ "absent": true }
+{ "absent": ["battocletti-alessandro", "bonetti-alessandra"] }
 ```
 
-- Every student in the class roster must have a correction file. This lets
-  stats discover the complete class without a manually maintained list.
+- Every student in the class roster must either have a correction file or be
+  listed in the manifest `absent` array. This lets stats discover the complete
+  class without a manually maintained list.
+- A descriptor containing only `{"absent": true}` is still accepted for older
+  cohorts, but new cohorts should use the manifest list.
 - Every exercise in the selected set must be present, either as an object or
   `null`. `null` renders the “Nessuna risposta consegnata.” placeholder with a
   score of 0.
@@ -372,8 +378,9 @@ score summary with the answer-file column.
 ## Statistics
 
 `render-stats` reads one class's `correzioni/` folder. The sibling
-`manifest.json` supplies the test and the roster supplies the complete student
-list. Each set gets its own independent statistics section; students who sat a
+`manifest.json` supplies the test and the list of absent students, while the
+roster supplies the complete class list. Each set gets its own independent
+statistics section; students who sat a
 different test through a correction's `test` override are grouped under that
 test instead. The per-student tables are sorted alphabetically by surname and
 show the surname first, followed by the given names.

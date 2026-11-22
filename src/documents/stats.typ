@@ -9,6 +9,8 @@
   load-manifest,
   load-roster,
   manifest-path-for,
+  roster-entry,
+  student-name-from-entry,
 )
 #import "correction.typ": load-correction
 #import "../components/lib.typ": calcola-voto, fmt-punti, fmt-voto
@@ -113,8 +115,9 @@
 /// `corrections-folder` is a Typst `path` or a root-relative string to the
 /// class's `correzioni/` folder. The manifest is read from `../manifest.json`;
 /// the roster is read from `/content/students.json` by default. Every student
-/// in the class must have a correction descriptor. Absent students use a file
-/// containing only `{"absent": true}`.
+/// in the class must either have a correction descriptor or be listed in the
+/// manifest `absent` array. Legacy descriptors containing only
+/// `{"absent": true}` are still accepted.
 #let load-stats(
   corrections-folder,
   manifest-file: none,
@@ -136,13 +139,31 @@
     panic("stats: no students for class \"" + class-name + "\" in " + students-json)
   }
 
+  let roster-slugs = roster-keys.map(key => key.split("/").last())
+  let unknown-absent = manifest.absent.filter(slug => not (slug in roster-slugs))
+  if unknown-absent.len() > 0 {
+    panic(
+      "stats: manifest absent lists unknown students: " + unknown-absent.join(", "),
+    )
+  }
+
   let records = roster-keys.map(key => {
     let slug = key.split("/").last()
-    let correction = load-correction(
-      correction-path-for(corrections-dir, slug),
-      manifest-file: manifest-path,
-      students-json: students-json,
-    )
+    let correction = if slug in manifest.absent {
+      let entry = roster-entry(roster, class-name, slug)
+      (
+        absent: true,
+        student: slug,
+        student-name: student-name-from-entry(entry, slug),
+        class: upper(class-name),
+      )
+    } else {
+      load-correction(
+        correction-path-for(corrections-dir, slug),
+        manifest-file: manifest-path,
+        students-json: students-json,
+      )
+    }
     (key: key, slug: slug, correction: correction)
   })
 
