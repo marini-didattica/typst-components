@@ -53,7 +53,11 @@
   correction-path,
   manifest-file: none,
   students-json: "/content/students.json",
+  read-answer-files: true,
 ) = {
+  if type(read-answer-files) != bool {
+    panic("correction: read-answer-files must be a boolean")
+  }
   if type(correction-path) == str and not correction-path.starts-with("/") {
     panic("correction: json-path must start with '/': " + correction-path)
   }
@@ -293,7 +297,7 @@
           import-override
         }
         let comment = optional-string(entry, "comment", none, label)
-        let body = if import-answer {
+        let body = if import-answer and read-answer-files {
           let path = resolve-path(answer-folder, answer-file)
           raw(read(path), block: true, lang: answer-language(answer-file))
         } else {

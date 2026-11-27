@@ -114,17 +114,24 @@
 ///
 /// `corrections-folder` is a Typst `path` or a root-relative string to the
 /// class's `correzioni/` folder. The manifest is read from `../manifest.json`;
-/// the roster is read from `/content/students.json` by default. Every student
-/// in the class must either have a correction descriptor or be listed in the
-/// manifest `absent` array. Legacy descriptors containing only
-/// `{"absent": true}` are still accepted.
+/// the roster is read from `/content/students.json` by default. `present`
+/// lists the students who have a correction descriptor, normally embedded in
+/// the generated `misc/stats.typ`; when it is omitted the whole roster is
+/// assumed present. `answer-count` is the number of student answer folders and
+/// is shown in the overview. Legacy descriptors containing only
+/// `{"absent": true}` are still accepted and are excluded from the statistics.
 #let load-stats(
   corrections-folder,
   manifest-file: none,
   students-json: "/content/students.json",
+  present: none,
+  answer-count: none,
 ) = {
   if type(corrections-folder) == str and not corrections-folder.starts-with("/") {
     panic("stats: corrections-folder must be a path or a root-relative string")
+  }
+  if answer-count != none and type(answer-count) != int {
+    panic("stats: answer-count must be an integer or none")
   }
 
   let corrections-dir = trim-trailing-slash(path-string(corrections-folder))
@@ -140,37 +147,49 @@
   }
 
   let roster-slugs = roster-keys.map(key => key.split("/").last())
-  let unknown-absent = manifest.absent.filter(slug => not (slug in roster-slugs))
-  if unknown-absent.len() > 0 {
-    panic(
-      "stats: manifest absent lists unknown students: " + unknown-absent.join(", "),
-    )
+  let present-slugs = if present == none { roster-slugs } else { present }
+
+  if type(present-slugs) != array {
+    panic("stats: present must be an array of student slugs")
   }
 
-  let records = roster-keys.map(key => {
-    let slug = key.split("/").last()
-    let correction = if slug in manifest.absent {
-      let entry = roster-entry(roster, class-name, slug)
-      (
-        absent: true,
-        student: slug,
-        student-name: student-name-from-entry(entry, slug),
-        class: upper(class-name),
-      )
-    } else {
-      load-correction(
-        correction-path-for(corrections-dir, slug),
-        manifest-file: manifest-path,
-        students-json: students-json,
-      )
+  let seen-present = ()
+  for slug in present-slugs {
+    if type(slug) != str or slug.len() == 0 {
+      panic("stats: present must contain non-empty student slugs")
     }
-    (key: key, slug: slug, correction: correction)
+    if slug in seen-present {
+      panic("stats: present contains a duplicate student: " + slug)
+    }
+    if not (slug in roster-slugs) {
+      panic("stats: present lists an unknown student: " + slug)
+    }
+    seen-present.push(slug)
+  }
+
+  let records = present-slugs.map(slug => {
+    let correction = load-correction(
+      correction-path-for(corrections-dir, slug),
+      manifest-file: manifest-path,
+      students-json: students-json,
+      // Statistics only need scores and metadata, so they do not read the
+      // answer files (which may not be staged next to the generated PDF).
+      read-answer-files: false,
+    )
+    (key: class-name + "/" + slug, slug: slug, correction: correction)
   })
 
-  let absent = records
-    .filter(record => record.correction.absent)
-    .map(record => (slug: record.slug, name: record.correction.student-name))
-  let present = records.filter(record => not record.correction.absent)
+  let present-records = records.filter(record => not record.correction.absent)
+  let present-set = present-records.map(record => record.slug)
+  let absent = roster-slugs
+    .filter(slug => not (slug in present-set))
+    .map(slug => (
+      slug: slug,
+      name: student-name-from-entry(
+        roster-entry(roster, class-name, slug),
+        slug,
+      ),
+    ))
 
   let unique(values) = {
     let seen = ()
@@ -183,7 +202,7 @@
   }
 
   let test-name-of(test-path) = {
-    let record = present.find(record => record.correction.test-path == test-path)
+    let record = present-records.find(record => record.correction.test-path == test-path)
     if record == none {
       file-stem(test-path)
     } else {
@@ -196,7 +215,7 @@
   // default test therefore keeps exactly the previous behaviour.
   let default-test-path = manifest.test-path
   let substitute-tests = unique(
-    present.map(record => record.correction.test-path),
+    present-records.map(record => record.correction.test-path),
   ).filter(test-path => test-path != default-test-path)
   let test-paths = (default-test-path,) + substitute-tests.sorted(
     key: test-path => test-name-of(test-path),
@@ -221,7 +240,7 @@
         .map(category => category.exercises)
         .flatten()
 
-      let student-rows = present
+      let student-rows = present-records
         .filter(record => (
           record.correction.test-path == test-path
             and record.correction.variant == set-name
@@ -281,6 +300,8 @@
     tests: tests,
     class: class-name,
     roster-count: roster-keys.len(),
+    corrections-count: present-records.len(),
+    answer-count: answer-count,
     absent: absent,
     sets: sets,
     set-data: set-data,
@@ -292,22 +313,33 @@
 ///
 /// `corrections-folder` points at the class's `correzioni/` folder. The exam
 /// manifest and the roster provide all other metadata; each set gets its own
-/// independent statistics section.
+/// independent statistics section. `present` and `answer-count` normally come
+/// from the generated `misc/stats.typ` entry point.
 #let render-stats(
   corrections-folder,
   manifest-file: none,
   students-json: "/content/students.json",
+  present: none,
+  answer-count: none,
 ) = {
   let stats = load-stats(
     corrections-folder,
     manifest-file: manifest-file,
     students-json: students-json,
+    present: present,
+    answer-count: answer-count,
   )
   let first-exam = stats.exam
   let title = "Statistiche — " + first-exam.metadata.title
 
   set document(title: title, author: first-exam.metadata.author)
   show: doc => theme(doc, footer-text: title)
+
+  let answer-count-label = if stats.answer-count == none {
+    "—"
+  } else {
+    str(stats.answer-count)
+  }
 
   let grade-for(exam, total) = calcola-voto(
     total,
@@ -691,6 +723,23 @@
   }
 
   [
+    #table(
+      columns: (1fr, 1fr, 1fr),
+      inset: (x: 8pt, y: 6pt),
+      stroke: 0.4pt + luma(205),
+      align: center,
+      table.header(
+        text(size: 7.5pt, fill: luma(105))[Correzioni],
+        text(size: 7.5pt, fill: luma(105))[Hanno svolto la prova],
+        text(size: 7.5pt, fill: luma(105))[Studenti in classe],
+      ),
+      text(size: 16pt, weight: "bold")[#stats.corrections-count],
+      text(size: 16pt, weight: "bold")[#answer-count-label],
+      text(size: 16pt, weight: "bold")[#stats.roster-count],
+    )
+
+    #v(spazio.sm, weak: true)
+
     Statistiche calcolate sulle #stats.roster-count #student-word(stats.roster-count)
     della classe #upper(stats.class).
     #if stats.tests.len() > 1 [

@@ -302,8 +302,9 @@ appended automatically. `publish` defaults to `false`; when the site build sees
 generates `correzione.pdf` in a folder named by `name` (default: the correction
 folder, e.g. `prova-1`) inside every present student's private area. If that
 folder already exists the build fails, unless `"force-publish": true` replaces
-its whole content. `absent` lists the students of the class who did not sit the
-exam: they do not need a correction descriptor, only their slug in this array.
+its whole content. Present students are inferred from the correction
+descriptors: a missing `correzioni/<student>.json` means that student did not
+sit the exam, so the manifest does not need an `absent` list.
 `title`, `subtitle` and `import-answers` are optional defaults. The legacy
 `test-json` field still accepts an explicit path.
 
@@ -344,18 +345,12 @@ A student who sat another section's test can override the manifest default:
 come from the overridden test. Statistics group students by effective test, so
 answers from different tests are never compared with each other.
 
-Absent students are listed once in the cohort manifest, so they do not need a
-correction file:
-
-```json
-{ "absent": ["battocletti-alessandro", "bonetti-alessandra"] }
-```
-
-- Every student in the class roster must either have a correction file or be
-  listed in the manifest `absent` array. This lets stats discover the complete
-  class without a manually maintained list.
+- The students who sat the exam are exactly those with a file in
+  `correzioni/`; the roster still supplies the complete class list and display
+  names, so absentees need no separate list.
 - A descriptor containing only `{"absent": true}` is still accepted for older
-  cohorts, but new cohorts should use the manifest list.
+  cohorts, but it is redundant: omitting the correction file already marks the
+  student as absent.
 - Every exercise in the selected set must be present, either as an object or
   `null`. `null` renders the “Nessuna risposta consegnata.” placeholder with a
   score of 0.
@@ -378,24 +373,30 @@ score summary with the answer-file column.
 ## Statistics
 
 `render-stats` reads one class's `correzioni/` folder. The sibling
-`manifest.json` supplies the test and the list of absent students, while the
-roster supplies the complete class list. Each set gets its own independent
-statistics section; students who sat a
+`manifest.json` supplies the test, while the roster supplies the complete class
+list. The students who sat the exam are inferred from the correction files, and
+the number of answer folders gives the participation count. Each set gets its
+own independent statistics section; students who sat a
 different test through a correction's `test` override are grouped under that
 test instead. The per-student tables are sorted alphabetically by surname and
 show the surname first, followed by the given names.
 
+The site build generates the `misc/stats.typ` entry point for every cohort,
+because Typst cannot list a directory. The generated file embeds the present
+students and the answer-folder count:
+
 ```typ
 #import "/typst-components/src/lib.typ": render-stats
 
-#render-stats(path("content/raw/private/admin/corrections/2c/prova-1/correzioni"))
+#render-stats(
+  path("../correzioni"),
+  present: ("battocletti-alessandro", "bonetti-alessandra"),
+  answer-count: 20,
+)
 ```
 
-For a correction cohort folder, the usual entry point is simply:
-
-```typ
-#render-stats(path("../correzioni"))
-```
+Calling `render-stats` without `present` assumes the whole roster sat the exam;
+pass the real list whenever some students are missing.
 
 The command-line wrapper only needs the corrections folder:
 

@@ -108,6 +108,39 @@ command -v typst >/dev/null 2>&1 || die "typst is not installed or not in PATH"
 correzioni_rel="$(realpath --relative-to="$root" "$correzioni_dir")"
 correzioni_arg="/$correzioni_rel"
 
+# The present students are the correction descriptors, not the whole roster.
+shopt -s nullglob
+correzioni=("$correzioni_dir"/*.json)
+shopt -u nullglob
+
+present=()
+for json in "${correzioni[@]}"; do
+  [[ -f "$json" ]] || continue
+  # Legacy descriptor: the student was absent and has no correction.
+  if grep -Eq '"absent"[[:space:]]*:[[:space:]]*true' "$json"; then
+    continue
+  fi
+  present+=("$(basename -- "$json" .json)")
+done
+
+answer_rel="$(
+  sed -n 's/.*"answer-folder"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" \
+    | head -n 1
+)"
+answer_rel="${answer_rel:-risposte}"
+if [[ "$answer_rel" = /* ]]; then
+  answer_dir="$root/${answer_rel#/}"
+else
+  answer_dir="$exam_dir/$answer_rel"
+fi
+
+answer_count=0
+if [[ -d "$answer_dir" ]]; then
+  while IFS= read -r -d '' _; do
+    answer_count=$((answer_count + 1))
+  done < <(find "$answer_dir" -mindepth 1 -maxdepth 1 -type d -print0)
+fi
+
 if [[ -z "$out" ]]; then
   out="$exam_dir/misc/stats.pdf"
 fi
@@ -119,7 +152,15 @@ stub="$tmpdir/stats.typ"
 
 {
   printf '#import "/typst-components/src/lib.typ": render-stats\n\n'
-  printf '#render-stats(%s)\n' "$(quote_typst "$correzioni_arg")"
+  printf '#render-stats(\n'
+  printf '  %s,\n' "$(quote_typst "$correzioni_arg")"
+  printf '  present: (\n'
+  for slug in "${present[@]}"; do
+    printf '    %s,\n' "$(quote_typst "$slug")"
+  done
+  printf '  ),\n'
+  printf '  answer-count: %d,\n' "$answer_count"
+  printf ')\n'
 } > "$stub"
 
 typst compile --root "$root" "$stub" "$out"

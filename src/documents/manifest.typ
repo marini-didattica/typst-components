@@ -98,7 +98,6 @@
     "publish",
     "name",
     "force-publish",
-    "absent",
     "title",
     "subtitle",
     "import-answers",
@@ -139,30 +138,6 @@
     }
     value
   }
-  let optional-string-array(key, default) = {
-    if not has-key(key) {
-      return default
-    }
-    let value = descriptor.at(key)
-    if type(value) != array {
-      fail("\"" + key + "\" must be an array of strings")
-    }
-    let seen = ()
-    for item in value {
-      if type(item) != str or item.len() == 0 {
-        fail("\"" + key + "\" must contain non-empty strings")
-      }
-      if item.contains("/") or item.contains("\\") or item.contains("..") {
-        fail("\"" + key + "\" contains an invalid student slug: " + item)
-      }
-      if item in seen {
-        fail("\"" + key + "\" contains a duplicate student: " + item)
-      }
-      seen.push(item)
-    }
-    value
-  }
-
   let base-dir = parent-path(path-string(manifest-path))
   let tests-root-value = optional-string("tests-root", default-tests-root)
   if tests-root-value.len() == 0 {
@@ -196,7 +171,6 @@
     publish: optional-bool("publish", false),
     name: optional-string("name", file-name(base-dir)),
     force-publish: optional-bool("force-publish", false),
-    absent: optional-string-array("absent", ()),
     title: optional-string("title", none),
     subtitle: optional-string("subtitle", none),
     import-answers: optional-bool("import-answers", true),
