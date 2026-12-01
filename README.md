@@ -286,7 +286,7 @@ correction defaults:
   "$schema": "../../../misc/manifest.schema.json",
   "version": 1,
   "test": "1-prova-1a",
-  "date": "20 ottobre 2026",
+  "date": "2026-10-20",
   "publish": true,
   "title": "Correzione — Simulazione 1"
 }
