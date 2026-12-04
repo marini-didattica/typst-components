@@ -212,7 +212,7 @@
   }
 
   let test-name-of(test-path) = {
-    let record = counted-records.find(record => record.correction.test-path == test-path)
+    let record = present-records.find(record => record.correction.test-path == test-path)
     if record == none {
       file-stem(test-path)
     } else {
@@ -225,7 +225,7 @@
   // default test therefore keeps exactly the previous behaviour.
   let default-test-path = manifest.test-path
   let substitute-tests = unique(
-    counted-records.map(record => record.correction.test-path),
+    present-records.map(record => record.correction.test-path),
   ).filter(test-path => test-path != default-test-path)
   let test-paths = (default-test-path,) + substitute-tests.sorted(
     key: test-path => test-name-of(test-path),
@@ -250,29 +250,40 @@
         .map(category => category.exercises)
         .flatten()
 
-      let student-rows = counted-records
-        .filter(record => (
-          record.correction.test-path == test-path
-            and record.correction.variant == set-name
-        ))
-        .map(record => {
-          let correction = record.correction
-          let entries = correction.categories
-            .map(category => category.exercises)
-            .flatten()
-            .map(exercise => (
-              exercise.id,
-              if exercise.delivered { exercise.score } else { none },
-            ))
+      let row-for(record) = {
+        let correction = record.correction
+        let entries = correction.categories
+          .map(category => category.exercises)
+          .flatten()
+          .map(exercise => (
+            exercise.id,
+            if exercise.delivered { exercise.score } else { none },
+          ))
 
-          (
-            name: correction.student-name,
-            slug: correction.student,
-            variant: set-name,
-            scores: entries.to-dict(),
-            total: correction.total,
-          )
-        })
+        (
+          name: correction.student-name,
+          slug: correction.student,
+          variant: set-name,
+          scores: entries.to-dict(),
+          total: correction.total,
+        )
+      }
+
+      let matches-set(record) = (
+        record.correction.test-path == test-path
+          and record.correction.variant == set-name
+      )
+
+      let student-rows = counted-records
+        .filter(matches-set)
+        .map(row-for)
+        .sorted(key: row => lower(full-name(row)))
+
+      // The admin-only stats document lists every student who sat the set,
+      // including corrections excluded from the aggregate statistics.
+      let display-rows = present-records
+        .filter(matches-set)
+        .map(row-for)
         .sorted(key: row => lower(full-name(row)))
 
       let max-points = exam.at("max-points", default: none)
@@ -285,6 +296,7 @@
         exercise-ids: exercises.map(exercise => exercise.id),
         exercise-titles: exercises.map(exercise => exercise.title),
         student-rows: student-rows,
+        display-rows: display-rows,
         total-values: student-rows.map(row => row.total),
         max-points: if max-points == none { exam.total } else { max-points },
         grade-min: exam.at("grade-min"),
@@ -310,7 +322,7 @@
     tests: tests,
     class: class-name,
     roster-count: roster-keys.len(),
-    corrections-count: counted-records.len(),
+    corrections-count: present-records.len(),
     answer-count: answer-count,
     absent: absent,
     excluded: excluded,
@@ -468,6 +480,7 @@
       "Set " + upper(set-stats.variant)
     }
     let rows = set-stats.student-rows
+    let display-rows = set-stats.display-rows
     let exercises = set-stats.exercises
     let ids = set-stats.exercise-ids
     let titles = set-stats.exercise-titles
@@ -526,7 +539,7 @@
       counts
     }
 
-    if rows.len() == 0 {
+    if display-rows.len() == 0 {
       [
         = #set-title
 
@@ -537,7 +550,8 @@
         = #set-title
 
         #text(size: 8.5pt, fill: luma(105))[
-          #rows.len() #student-word(rows.len()) ·
+          #display-rows.len() #student-word(display-rows.len()) (
+          #rows.len() #student-word(rows.len()) conteggiati) ·
           Punti max #fmt-stat(set-stats.max-points) ·
           Voti #fmt-stat(set-stats.grade-min)–#fmt-stat(set-stats.grade-max) ·
           Lode oltre #fmt-stat(set-stats.laude-threshold) ·
@@ -578,7 +592,7 @@
                 ]
               ],
             ),
-            ..rows.map(row => {
+            ..display-rows.map(row => {
               (
                 align(left)[#name-cell(row)],
                 ..ids.map(id => {
@@ -629,9 +643,10 @@
           ),
           caption: [
             Set #upper(set-stats.variant) — punteggi per studente ed esercizio
-            (#rows.len() #student-word(rows.len())). La seconda riga riporta il
+            (#display-rows.len() #student-word(display-rows.len()), di cui
+            #rows.len() #student-word(rows.len()) conteggiati). La seconda riga riporta il
             punteggio massimo di ciascun esercizio nel set. Media e deviazione
-            standard sono calcolate sui punteggi grezzi; le risposte mancanti
+            standard sono calcolate sui soli voti conteggiati; le risposte mancanti
             valgono 0. La deviazione standard è quella di popolazione. Il voto
             usa la conversione del descrittore della prova:
             #fmt-stat(set-stats.grade-min)–#fmt-stat(set-stats.grade-max), con
