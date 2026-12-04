@@ -16,5 +16,9 @@
   render-exam,
 )
 #import "documents/correction.typ": load-correction, render-correction
+#import "documents/additional-grade.typ": (
+  load-additional-grade,
+  render-additional-grade,
+)
 #import "documents/stats.typ": load-stats, render-stats
 #import "documents/programma.typ": programma-didattica

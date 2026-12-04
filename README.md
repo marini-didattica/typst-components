@@ -28,6 +28,7 @@ cover to the default delivery-instructions callout.
 - `quesito`, `quesito2` — theory questions, exercises and snippets; `quesito2` also shows the answer file name
 - `load-exam`, `render-exam` — load and render one set from a JSON exam descriptor
 - `load-correction`, `render-correction` — load and render a JSON correction descriptor
+- `load-additional-grade`, `render-additional-grade` — load and render one individual grade from a class-level additional-grades file
 - `load-stats`, `render-stats` — load a corrections folder and render per-set class statistics
 - `istruzioni-consegna`, `risposta`, `risposta-nel-file`, `commento`, `nessuna-risposta`
 - `griglia-punteggi`, `griglia-punteggi2`, `griglia-correzione`, `griglia-correzioni2`
