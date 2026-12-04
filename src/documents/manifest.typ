@@ -104,6 +104,7 @@
     "count-in-stats",
     "min-grade",
     "max-grade",
+    "grade-rounding",
   )
   for key in descriptor.keys() {
     if not (key in allowed-keys) {
@@ -156,6 +157,11 @@
   if min-grade != none and max-grade != none and min-grade > max-grade {
     fail("\"min-grade\" cannot exceed \"max-grade\"")
   }
+  let grade-rounding = optional-number("grade-rounding")
+  let grade-rounding-value = if grade-rounding == none { 0.5 } else { grade-rounding }
+  if grade-rounding-value <= 0 {
+    fail("\"grade-rounding\" must be positive")
+  }
   let base-dir = parent-path(path-string(manifest-path))
   let tests-root-value = optional-string("tests-root", default-tests-root)
   if tests-root-value.len() == 0 {
@@ -195,6 +201,7 @@
     count-in-stats: optional-bool("count-in-stats", true),
     min-grade: min-grade,
     max-grade: max-grade,
+    grade-rounding: grade-rounding-value,
   )
 }
 

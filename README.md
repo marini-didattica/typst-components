@@ -317,6 +317,10 @@ is raised to it, and a grade above `max-grade` is lowered to it. They do not
 shift the whole scale; leave them out to keep the conversion unchanged. They
 are cohort-wide and cannot be overridden by a single correction.
 
+`grade-rounding` sets the step used for the final “Il tuo voto” shown under the
+correction header. It defaults to `0.5`, so `8.2` becomes `8`, `5.3` becomes
+`5.5` and `5.8` becomes `6`.
+
 ## JSON-driven corrections
 
 A correction descriptor now contains only student-specific data. Its class and
@@ -398,9 +402,9 @@ An entry point only needs the descriptor path:
 
 `render-correction` renders the header, all answers and comments, and the final
 score summary with the answer-file column. The header shows the automatic
-“Voto convertito” and, in large type, the final grade after the manifest bounds
-and any roster override; a footnote explains when the final grade differs from
-the conversion.
+“Voto convertito”; just below it, “Il tuo voto” shows the final grade rounded by
+`grade-rounding`, followed by a footnote when the manifest bounds or a
+correction `grade-override` changed it.
 
 ## Statistics
 

@@ -24,6 +24,13 @@
 )
 #import "../components/nomi-file.typ": nome-risposta
 #import "../theme/esame.typ": theme
+#import "../theme/palette.typ": palette
+#import "../theme/spacing.typ": spazio
+
+/// Round a value to the nearest multiple of `step`.
+#let round-to-step(value, step) = {
+  if step <= 0 { value } else { calc.round(value / step) * step }
+}
 
 /// Infer the raw language from an answer file name.
 #let answer-language(file) = {
@@ -368,6 +375,10 @@
 
   let override = grade-override-of(descriptor, "descriptor")
   let grade-final = if override == none { grade-bounded } else { override.grade }
+  let grade-final-rounded = round-to-step(
+    grade-final,
+    manifest.at("grade-rounding"),
+  )
   let grade-adjustment = if override != none {
     "override"
   } else if grade-bounded > grade-auto {
@@ -409,6 +420,7 @@
     count-in-stats: count-in-stats,
     grade-auto: grade-auto,
     grade-final: grade-final,
+    grade-final-rounded: grade-final-rounded,
     grade-adjustment: grade-adjustment,
     grade-override: override != none,
     grade-override-reason: if override == none { none } else { override.reason },
@@ -448,10 +460,17 @@
     lode-soglia: exam.laude-threshold,
     voci: (),
     voto-convertito: correction.at("grade-auto"),
-    voto-finale: correction.at("grade-final"),
-    lode-finale: correction.lode and not correction.at("grade-override"),
-    nota-voto: correction.at("grade-note"),
   )
+
+  block(below: spazio.lg)[
+    #text(size: 24pt, weight: 800, fill: palette.accent-dark)[
+      Il tuo voto: #fmt-voto(correction.at("grade-final-rounded"))
+    ]
+    #if correction.at("grade-note") != none [
+      #linebreak()
+      #text(size: 9pt, fill: luma(110))[\* #correction.at("grade-note")]
+    ]
+  ]
 
   for pair in correction.categories.enumerate() {
     let index = pair.at(0)

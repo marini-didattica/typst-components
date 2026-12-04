@@ -73,18 +73,13 @@
   lode-soglia: auto,
   voci: auto,
   voto-convertito: auto,
-  voto-finale: auto,
-  lode-finale: auto,
-  nota-voto: none,
 ) = context {
   let dati = totali-risposte(voci: voci)
   let tot = if totale == auto { dati.totale } else { totale }
   let max = if massimo == auto { dati.massimo } else { massimo }
   let voto = calcola-voto(tot, base: base, voto-min: voto-min, voto-max: voto-max)
   let convertito = if voto-convertito == auto { voto } else { voto-convertito }
-  let finale = if voto-finale == auto { convertito } else { voto-finale }
   let lode = if lode-soglia == auto { tot > base } else { tot > lode-soglia }
-  let lode-finale-value = if lode-finale == auto { lode } else { lode-finale }
 
   block(
     width: 100%,
@@ -116,15 +111,6 @@
           text(size: 10.5pt, weight: 700)[
             Voto convertito #fmt-voto(convertito) / 10 #if lode [ e lode]
           ],
-          text(size: 25pt, weight: 800, fill: palette.accent-dark)[
-            #fmt-voto(finale) / 10 #if lode-finale-value [ e lode]
-          ],
-          if nota-voto != none {
-            block(
-              width: 7cm,
-              align(right, text(size: 8pt, fill: luma(110))[\* #nota-voto]),
-            )
-          },
         )
       ],
     )
