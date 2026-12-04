@@ -317,21 +317,6 @@ is raised to it, and a grade above `max-grade` is lowered to it. They do not
 shift the whole scale; leave them out to keep the conversion unchanged. They
 are cohort-wide and cannot be overridden by a single correction.
 
-`content/students.json` may also override the final grade of a student:
-
-```json
-"2c/rossi-mario": {
-  "slug": "ABCD1234",
-  "owner-first-names": ["Mario"],
-  "owner-last-names": ["Rossi"],
-  "grade-override": [8, "Recupero orale"]
-}
-```
-
-`grade-override` is either a number or `[number, reason]`; the reason is shown
-under the final grade in the correction PDF. The override is applied after the
-`min-grade`/`max-grade` bounds and wins over them.
-
 ## JSON-driven corrections
 
 A correction descriptor now contains only student-specific data. Its class and
@@ -352,6 +337,22 @@ come from the class manifest.
   }
 }
 ```
+
+A single correction may override its final grade with `grade-override`, either
+a number or `[number, reason]`:
+
+```json
+{
+  "set": "default",
+  "grade-override": [8, "Recupero orale"],
+  "exercises": {
+    "D1": { "answer-file": "domanda1.txt", "score": 7, "comment": "Corretta." }
+  }
+}
+```
+
+The reason is shown under the final grade in the correction PDF. The override is
+applied after the manifest `min-grade`/`max-grade` bounds and wins over them.
 
 A student who sat another section's test can override the manifest default:
 
@@ -381,6 +382,8 @@ answers from different tests are never compared with each other.
 - Non-null entries require `answer-file` and `score`.
 - `date`, `title`, `subtitle`, `import-answers` and `count-in-stats` can
   override the manifest defaults per correction.
+- `grade-override` overrides the final grade per correction, after the manifest
+  bounds; it accepts a number or `[number, reason]`.
 - `min-grade` and `max-grade` are cohort-wide manifest settings, not per
   correction.
 - `comment` is interpreted as Typst markup and rendered with `commento`.

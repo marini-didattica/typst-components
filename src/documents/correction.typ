@@ -120,6 +120,7 @@
     "set",
     "import-answers",
     "count-in-stats",
+    "grade-override",
     "date",
     "title",
     "subtitle",
@@ -365,10 +366,7 @@
     grade-bounded = calc.min(grade-bounded, max-grade)
   }
 
-  let override = grade-override-of(
-    roster-entry-value,
-    "students.json (" + class-name + "/" + slug + ")",
-  )
+  let override = grade-override-of(descriptor, "descriptor")
   let grade-final = if override == none { grade-bounded } else { override.grade }
   let grade-adjustment = if override != none {
     "override"

@@ -198,7 +198,7 @@
   )
 }
 
-/// Read an optional final-grade override from a roster entry.
+/// Read an optional final-grade override from a dictionary.
 ///
 /// The value is either a number or `[number, reason]`; the reason is a plain
 /// string shown in the correction PDF. A missing or empty reason becomes none.
