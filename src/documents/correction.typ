@@ -128,6 +128,7 @@
     "import-answers",
     "count-in-stats",
     "grade-override",
+    "annotation",
     "date",
     "title",
     "subtitle",
@@ -177,6 +178,7 @@
   )
 
   let date = optional-string(descriptor, "date", manifest.date, "descriptor")
+  let annotation = optional-string(descriptor, "annotation", none, "descriptor")
   let default-title = if manifest.title == none {
     "Correzione — " + exam.metadata.title
   } else {
@@ -418,6 +420,7 @@
     total: total,
     maximum: maximum,
     count-in-stats: count-in-stats,
+    annotation: annotation,
     grade-auto: grade-auto,
     grade-final: grade-final,
     grade-final-rounded: grade-final-rounded,
