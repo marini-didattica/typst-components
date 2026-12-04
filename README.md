@@ -308,6 +308,30 @@ sit the exam, so the manifest does not need an `absent` list.
 `title`, `subtitle` and `import-answers` are optional defaults. The legacy
 `test-json` field still accepts an explicit path.
 
+`count-in-stats` defaults to `true`; set it to `false` to keep the corrections
+out of the class statistics. A single correction can override it.
+
+`min-grade` and `max-grade` are hard bounds applied to the converted grade,
+after the normal `grade-min`/`grade-max` conversion. A grade below `min-grade`
+is raised to it, and a grade above `max-grade` is lowered to it. They do not
+shift the whole scale; leave them out to keep the conversion unchanged. They
+are cohort-wide and cannot be overridden by a single correction.
+
+`content/students.json` may also override the final grade of a student:
+
+```json
+"2c/rossi-mario": {
+  "slug": "ABCD1234",
+  "owner-first-names": ["Mario"],
+  "owner-last-names": ["Rossi"],
+  "grade-override": [8, "Recupero orale"]
+}
+```
+
+`grade-override` is either a number or `[number, reason]`; the reason is shown
+under the final grade in the correction PDF. The override is applied after the
+`min-grade`/`max-grade` bounds and wins over them.
+
 ## JSON-driven corrections
 
 A correction descriptor now contains only student-specific data. Its class and
@@ -355,8 +379,10 @@ answers from different tests are never compared with each other.
   `null`. `null` renders the “Nessuna risposta consegnata.” placeholder with a
   score of 0.
 - Non-null entries require `answer-file` and `score`.
-- `date`, `title`, `subtitle` and `import-answers` can override the manifest
-  defaults per correction.
+- `date`, `title`, `subtitle`, `import-answers` and `count-in-stats` can
+  override the manifest defaults per correction.
+- `min-grade` and `max-grade` are cohort-wide manifest settings, not per
+  correction.
 - `comment` is interpreted as Typst markup and rendered with `commento`.
 
 An entry point only needs the descriptor path:
@@ -368,7 +394,10 @@ An entry point only needs the descriptor path:
 ```
 
 `render-correction` renders the header, all answers and comments, and the final
-score summary with the answer-file column.
+score summary with the answer-file column. The header shows the automatic
+“Voto convertito” and, in large type, the final grade after the manifest bounds
+and any roster override; a footnote explains when the final grade differs from
+the conversion.
 
 ## Statistics
 
@@ -397,6 +426,10 @@ students and the answer-folder count:
 
 Calling `render-stats` without `present` assumes the whole roster sat the exam;
 pass the real list whenever some students are missing.
+
+Corrections with `"count-in-stats": false` (in the manifest or in the single
+correction) are still rendered but excluded from every statistic; the PDF lists
+them separately as “Esclusi dalle statistiche”.
 
 The command-line wrapper only needs the corrections folder:
 

@@ -5,6 +5,7 @@
   class-from-corrections-dir,
   file-name,
   file-stem,
+  grade-override-of,
   load-manifest,
   load-roster,
   manifest-path-for,
@@ -13,7 +14,9 @@
   student-name-from-entry,
 )
 #import "../components/lib.typ": (
+  calcola-voto,
   commento,
+  fmt-voto,
   griglia-correzioni2,
   intestazione-correzione,
   risposta,
@@ -116,6 +119,7 @@
     "test",
     "set",
     "import-answers",
+    "count-in-stats",
     "date",
     "title",
     "subtitle",
@@ -155,6 +159,12 @@
     descriptor,
     "import-answers",
     manifest.import-answers,
+    "descriptor",
+  )
+  let count-in-stats = optional-bool(
+    descriptor,
+    "count-in-stats",
+    manifest.count-in-stats,
     "descriptor",
   )
 
@@ -339,6 +349,51 @@
     )
   }
 
+  let grade-auto = calcola-voto(
+    total,
+    base: exam.at("laude-threshold"),
+    voto-min: exam.at("grade-min"),
+    voto-max: exam.at("grade-max"),
+  )
+  let min-grade = manifest.at("min-grade")
+  let max-grade = manifest.at("max-grade")
+  let grade-bounded = grade-auto
+  if min-grade != none {
+    grade-bounded = calc.max(grade-bounded, min-grade)
+  }
+  if max-grade != none {
+    grade-bounded = calc.min(grade-bounded, max-grade)
+  }
+
+  let override = grade-override-of(
+    roster-entry-value,
+    "students.json (" + class-name + "/" + slug + ")",
+  )
+  let grade-final = if override == none { grade-bounded } else { override.grade }
+  let grade-adjustment = if override != none {
+    "override"
+  } else if grade-bounded > grade-auto {
+    "raised"
+  } else if grade-bounded < grade-auto {
+    "lowered"
+  } else {
+    none
+  }
+  let grade-note = if override != none {
+    if override.reason == none {
+      "Voto finale impostato manualmente."
+    } else {
+      "Voto finale impostato manualmente: " + override.reason
+    }
+  } else if grade-adjustment == "raised" {
+    "Voto convertito " + fmt-voto(grade-auto) + "; alzato al minimo consentito di " + fmt-voto(min-grade) + "."
+  } else if grade-adjustment == "lowered" {
+    "Voto convertito " + fmt-voto(grade-auto) + "; abbassato al massimo consentito di " + fmt-voto(max-grade) + "."
+  } else {
+    none
+  }
+  let lode = total > exam.at("laude-threshold")
+
   (
     absent: false,
     variant: set-name,
@@ -353,6 +408,14 @@
     categories: resolved-categories,
     total: total,
     maximum: maximum,
+    count-in-stats: count-in-stats,
+    grade-auto: grade-auto,
+    grade-final: grade-final,
+    grade-adjustment: grade-adjustment,
+    grade-override: override != none,
+    grade-override-reason: if override == none { none } else { override.reason },
+    grade-note: grade-note,
+    lode: lode,
   )
 }
 
@@ -386,6 +449,10 @@
     voto-max: exam.grade-max,
     lode-soglia: exam.laude-threshold,
     voci: (),
+    voto-convertito: correction.at("grade-auto"),
+    voto-finale: correction.at("grade-final"),
+    lode-finale: correction.lode and not correction.at("grade-override"),
+    nota-voto: correction.at("grade-note"),
   )
 
   for pair in correction.categories.enumerate() {

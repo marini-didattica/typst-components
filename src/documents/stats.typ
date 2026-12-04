@@ -191,6 +191,16 @@
       ),
     ))
 
+  // Corrections with "count-in-stats": false stay visible in the correction
+  // PDFs but do not contribute to any statistic.
+  let counted-records = present-records.filter(record => record.correction.count-in-stats)
+  let excluded = present-records
+    .filter(record => not record.correction.count-in-stats)
+    .map(record => (
+      slug: record.slug,
+      name: record.correction.student-name,
+    ))
+
   let unique(values) = {
     let seen = ()
     for value in values {
@@ -202,7 +212,7 @@
   }
 
   let test-name-of(test-path) = {
-    let record = present-records.find(record => record.correction.test-path == test-path)
+    let record = counted-records.find(record => record.correction.test-path == test-path)
     if record == none {
       file-stem(test-path)
     } else {
@@ -215,7 +225,7 @@
   // default test therefore keeps exactly the previous behaviour.
   let default-test-path = manifest.test-path
   let substitute-tests = unique(
-    present-records.map(record => record.correction.test-path),
+    counted-records.map(record => record.correction.test-path),
   ).filter(test-path => test-path != default-test-path)
   let test-paths = (default-test-path,) + substitute-tests.sorted(
     key: test-path => test-name-of(test-path),
@@ -240,7 +250,7 @@
         .map(category => category.exercises)
         .flatten()
 
-      let student-rows = present-records
+      let student-rows = counted-records
         .filter(record => (
           record.correction.test-path == test-path
             and record.correction.variant == set-name
@@ -300,9 +310,10 @@
     tests: tests,
     class: class-name,
     roster-count: roster-keys.len(),
-    corrections-count: present-records.len(),
+    corrections-count: counted-records.len(),
     answer-count: answer-count,
     absent: absent,
+    excluded: excluded,
     sets: sets,
     set-data: set-data,
     exam: set-data.first().exam,
@@ -753,6 +764,12 @@
     #if stats.absent.len() > 0 [
       #text(size: 8.5pt, fill: luma(105))[
         Assenti: #stats.absent.map(student => student.name).join(", ").
+      ]
+    ]
+
+    #if stats.excluded.len() > 0 [
+      #text(size: 8.5pt, fill: luma(105))[
+        Esclusi dalle statistiche: #stats.excluded.map(student => student.name).join(", ").
       ]
     ]
 

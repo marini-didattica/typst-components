@@ -101,6 +101,9 @@
     "title",
     "subtitle",
     "import-answers",
+    "count-in-stats",
+    "min-grade",
+    "max-grade",
   )
   for key in descriptor.keys() {
     if not (key in allowed-keys) {
@@ -138,6 +141,21 @@
     }
     value
   }
+  let optional-number(key) = {
+    if not has-key(key) {
+      return none
+    }
+    let value = descriptor.at(key)
+    if type(value) != int and type(value) != float {
+      fail("\"" + key + "\" must be a number")
+    }
+    value
+  }
+  let min-grade = optional-number("min-grade")
+  let max-grade = optional-number("max-grade")
+  if min-grade != none and max-grade != none and min-grade > max-grade {
+    fail("\"min-grade\" cannot exceed \"max-grade\"")
+  }
   let base-dir = parent-path(path-string(manifest-path))
   let tests-root-value = optional-string("tests-root", default-tests-root)
   if tests-root-value.len() == 0 {
@@ -174,7 +192,47 @@
     title: optional-string("title", none),
     subtitle: optional-string("subtitle", none),
     import-answers: optional-bool("import-answers", true),
+    count-in-stats: optional-bool("count-in-stats", true),
+    min-grade: min-grade,
+    max-grade: max-grade,
   )
+}
+
+/// Read an optional final-grade override from a roster entry.
+///
+/// The value is either a number or `[number, reason]`; the reason is a plain
+/// string shown in the correction PDF. A missing or empty reason becomes none.
+#let grade-override-of(entry, label) = {
+  if entry == none or not entry.keys().contains("grade-override") {
+    return none
+  }
+
+  let fail(message) = panic(label + ": " + message)
+  let grade-value(value) = {
+    if type(value) != int and type(value) != float {
+      fail("\"grade-override\" must be a number or [number, reason]")
+    }
+    value
+  }
+  let value = entry.at("grade-override")
+
+  if type(value) == int or type(value) == float {
+    (grade: value, reason: none)
+  } else if type(value) == array {
+    if value.len() != 2 {
+      fail("\"grade-override\" must be [number, reason]")
+    }
+    let reason = value.at(1)
+    if type(reason) != str {
+      fail("\"grade-override\" reason must be a string")
+    }
+    (
+      grade: grade-value(value.at(0)),
+      reason: if reason.len() == 0 { none } else { reason },
+    )
+  } else {
+    fail("\"grade-override\" must be a number or [number, reason]")
+  }
 }
 
 /// Read the roster entry for one class/student pair.
