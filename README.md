@@ -35,6 +35,7 @@ cover to the default delivery-instructions callout.
 - `cover`, `nota`, `template`, `esempi`
 - `dislocazione` — classroom seating plan with automatic numbering
 - `callout`, `checklist`, `consegna`
+- `crypt-code` — code blocks with invisible characters that break copy-paste
 - `stelle`, `righe-risposta`, `intestazione-correzione`
 
 **Programme components**
@@ -65,6 +66,7 @@ typst-components/
 │   │   └── lib.typ
 │   ├── components/
 │   │   ├── stelle.typ
+│   │   ├── codice.typ
 │   │   ├── righe-risposta.typ
 │   │   ├── punteggi.typ
 │   │   ├── blocchi.typ
@@ -275,6 +277,45 @@ The exam rhythm comes from `spazio`; the programme rhythm from
 `griglia-correzione()` and `griglia-correzioni2()` own the spacing around and
 inside their own blocks, so documents should not insert manual `#v(...)`
 between questions, answers or summaries.
+
+## Copy-resistant code
+
+Use `crypt-code` instead of a plain `raw` block for code that students should
+read but not run. It renders the same code, but inserts an invisible zero-width
+character after every visible character, so copying the text out of the PDF
+produces source that no longer parses or runs.
+
+````typ
+#import "/typst-components/src/lib.typ": crypt-code
+
+#crypt-code(
+```python
+l = [3, -1, 0, 7, -5, 12]
+i = 0
+while i < len(l):
+    if l[i] > 0:
+        print(l[i])
+    i = i + 1
+```
+)
+````
+
+A plain string is also accepted; in that case the language defaults to Python
+and the block is rendered as a block. Passing a `raw` element reuses its
+`lang` and `block` fields automatically:
+
+````typ
+#crypt-code("print('ciao')")
+#crypt-code("print('ciao')", block: false)
+#crypt-code(```rust
+fn main() {}
+```)
+````
+
+The protection is a best-effort deterrent, not real security: retyping, OCR or
+removing the invisible characters still recovers the code. The rendered page is
+unaffected, and the technique works in every PDF viewer on macOS, Linux and
+Windows. See `examples/crypt-code.typ` for a runnable example.
 
 ## Exam manifests
 
