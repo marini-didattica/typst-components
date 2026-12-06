@@ -426,8 +426,8 @@ answers from different tests are never compared with each other.
   `null`. `null` renders the “Nessuna risposta consegnata.” placeholder with a
   score of 0.
 - Non-null entries require `answer-file` and `score`.
-- `date`, `title`, `subtitle`, `import-answers` and `count-in-stats` can
-  override the manifest defaults per correction.
+- `date`, `title`, `subtitle`, `import-answers`, `publish` and
+  `count-in-stats` can override the manifest defaults per correction.
 - `grade-override` overrides the final grade per correction, after the manifest
   bounds; it accepts a number or `[number, reason]`.
 - `min-grade` and `max-grade` are cohort-wide manifest settings, not per

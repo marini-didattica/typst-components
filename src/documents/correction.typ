@@ -126,6 +126,7 @@
     "test",
     "set",
     "import-answers",
+    "publish",
     "count-in-stats",
     "grade-override",
     "annotation",
@@ -174,6 +175,12 @@
     descriptor,
     "count-in-stats",
     manifest.count-in-stats,
+    "descriptor",
+  )
+  let publish = optional-bool(
+    descriptor,
+    "publish",
+    manifest.publish,
     "descriptor",
   )
 
@@ -420,6 +427,7 @@
     total: total,
     maximum: maximum,
     count-in-stats: count-in-stats,
+    publish: publish,
     annotation: annotation,
     grade-auto: grade-auto,
     grade-final: grade-final,
