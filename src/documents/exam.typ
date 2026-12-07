@@ -1,6 +1,7 @@
 #import "../components/lib.typ": cover, griglia-voti2, istruzioni-consegna, quesito2
 #import "../components/nomi-file.typ": risolvi-answer-file
 #import "../theme/esame.typ": theme
+#import "../theme/labels.typ": set-corrente
 
 /// Return the directory portion of a POSIX path.
 #let parent-path(value) = {
@@ -541,6 +542,10 @@
 #let render-exam(exam-path, set-name) = {
   let exam = load-exam(exam-path, set-name)
   let meta = exam.metadata
+
+  // Expose the variant to included parts, which use it through
+  // `solo-nei-set` to conditionally render content.
+  set-corrente.update(set-name)
 
   set document(title: meta.title, author: meta.author)
   show: doc => theme(doc, footer-text: meta.title)

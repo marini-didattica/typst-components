@@ -30,3 +30,8 @@
 /// Text of the last level-1 heading. Components use it to group automatic
 /// summaries by the section they appear in.
 #let sezione-corrente = state("sezione-corrente", none)
+
+/// Name of the exam set currently being rendered, or `none` outside
+/// `render-exam`. Exam parts read it with `context` to conditionally show
+/// content (see `solo-nei-set`).
+#let set-corrente = state("set-corrente", none)

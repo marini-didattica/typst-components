@@ -1,5 +1,6 @@
 // Public component surface.
 
+#import "set.typ": solo-nei-set
 #import "stelle.typ": stella, stelle
 #import "righe-risposta.typ": righe-risposta
 #import "punteggi.typ": fmt-punti, fmt-voto, calcola-voto

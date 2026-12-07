@@ -27,6 +27,7 @@ cover to the default delivery-instructions callout.
 
 - `quesito`, `quesito2` — theory questions, exercises and snippets; `quesito2` also shows the answer file name
 - `load-exam`, `render-exam` — load and render one set from a JSON exam descriptor
+- `solo-nei-set` — render content only in some exam sets (see below)
 - `load-correction`, `render-correction` — load and render a JSON correction descriptor
 - `load-additional-grade`, `render-additional-grade` — load and render one individual grade from a class-level additional-grades file
 - `load-stats`, `render-stats` — load a corrections folder and render per-set class statistics
@@ -166,6 +167,28 @@ The descriptor may also configure grading for its correction sheets:
 `grade-min` defaults to `3`, `grade-max` to `10`, and `laude-threshold` to the
 selected set's maximum score. Scores are mapped from `0..laude-threshold` onto
 `grade-min..grade-max`; scores above the threshold add “e lode”.
+
+### Set-conditional content
+
+An exercise can be included in several sets while some of its content only
+applies to one. Use `solo-nei-set` from a part, preamble or category intro:
+
+```typ
+#import "/typst-components/src/lib.typ": solo-nei-set
+
+#consegna[...]
+
+#solo-nei-set("bes")[
+  Testo che compare solo nella variante BES.
+]
+
+#solo-nei-set("bes", "recupero")[
+  Testo che compare in entrambe le varianti.
+]
+```
+
+The set name comes from `render-exam`, so no extra argument is needed. Outside
+`render-exam` there is no current set and the body is never shown.
 
 ## Answer files
 
