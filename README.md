@@ -419,9 +419,6 @@ answers from different tests are never compared with each other.
 - The students who sat the exam are exactly those with a file in
   `correzioni/`; the roster still supplies the complete class list and display
   names, so absentees need no separate list.
-- A descriptor containing only `{"absent": true}` is still accepted for older
-  cohorts, but it is redundant: omitting the correction file already marks the
-  student as absent.
 - Every exercise in the selected set must be present, either as an object or
   `null`. `null` renders the “Nessuna risposta consegnata.” placeholder with a
   score of 0.

@@ -118,8 +118,7 @@
 /// lists the students who have a correction descriptor, normally embedded in
 /// the generated `misc/stats.typ`; when it is omitted the whole roster is
 /// assumed present. `answer-count` is the number of student answer folders and
-/// is shown in the overview. Legacy descriptors containing only
-/// `{"absent": true}` are still accepted and are excluded from the statistics.
+/// is shown in the overview.
 #let load-stats(
   corrections-folder,
   manifest-file: none,
@@ -179,7 +178,7 @@
     (key: class-name + "/" + slug, slug: slug, correction: correction)
   })
 
-  let present-records = records.filter(record => not record.correction.absent)
+  let present-records = records
   let present-set = present-records.map(record => record.slug)
   let absent = roster-slugs
     .filter(slug => not (slug in present-set))

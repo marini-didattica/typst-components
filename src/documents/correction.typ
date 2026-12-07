@@ -122,7 +122,6 @@
   }
 
   let allowed-keys = (
-    "absent",
     "test",
     "set",
     "import-answers",
@@ -143,21 +142,6 @@
     if not (key in allowed-keys) {
       fail("chiave sconosciuta: \"" + key + "\"")
     }
-  }
-
-  let absent = optional-bool(descriptor, "absent", false, "descriptor")
-  if absent {
-    for key in descriptor.keys() {
-      if key != "absent" {
-        fail("un descrittore assente può contenere solo \"absent\"")
-      }
-    }
-    return (
-      absent: true,
-      student: slug,
-      student-name: student-name,
-      class: student-class,
-    )
   }
 
   let set-name = required-string(descriptor, "set", "descriptor")
@@ -413,7 +397,6 @@
   let lode = total > exam.at("laude-threshold")
 
   (
-    absent: false,
     variant: set-name,
     test: test-name,
     test-path: test-path,
@@ -451,9 +434,6 @@
     manifest-file: manifest-file,
     students-json: students-json,
   )
-  if correction.absent {
-    panic("correction: " + correction.student-name + " is absent")
-  }
   let exam = correction.exam
 
   set document(title: correction.title, author: exam.metadata.author)
