@@ -81,6 +81,94 @@
 /// Resolve a test name against the tests root recorded in a loaded manifest.
 #let resolve-test(manifest, name) = test-path-for(manifest.tests-root, name)
 
+/// Validate and normalize the optional `dislocazione` manifest entry.
+///
+/// The correction editor writes the plan as an object with `columns`, `rows`
+/// and `absent`. Each cell is either a dictionary (`kind: "student"` with a
+/// `name`, or `kind: "empty"` / `kind: "space"`), or the legacy string/none
+/// form.
+#let load-dislocazione(value, label) = {
+  let fail(message) = panic(label + ": dislocazione: " + message)
+  if type(value) != dictionary {
+    fail("expected an object")
+  }
+  let has-key(key) = value.keys().contains(key)
+  for key in value.keys() {
+    if not ("columns", "rows", "absent").contains(key) {
+      fail("unknown key: " + key)
+    }
+  }
+  if not has-key("rows") {
+    fail("missing \"rows\"")
+  }
+
+  let rows = value.at("rows")
+  if type(rows) != array or rows.len() == 0 {
+    fail("\"rows\" must be a non-empty array")
+  }
+
+  let cell-kind(cell) = {
+    if cell == none {
+      "space"
+    } else if type(cell) == str {
+      "student"
+    } else if type(cell) == dictionary {
+      if not cell.keys().contains("kind") {
+        fail("cells must contain a \"kind\"")
+      }
+      let kind = cell.at("kind")
+      if kind != "student" and kind != "empty" and kind != "space" {
+        fail("cell kind must be student, empty or space")
+      }
+      if kind == "student" {
+        if (
+          not cell.keys().contains("name")
+            or type(cell.at("name")) != str
+            or cell.at("name").len() == 0
+        ) {
+          fail("student cells need a non-empty name")
+        }
+      }
+      kind
+    } else {
+      fail("cells must be objects, strings or none")
+    }
+  }
+
+  let inferred = 0
+  for row in rows {
+    if type(row) != array {
+      fail("every row must be an array")
+    }
+    inferred = calc.max(inferred, row.len())
+    for cell in row {
+      let _ = cell-kind(cell)
+    }
+  }
+
+  let columns = if has-key("columns") { value.at("columns") } else { inferred }
+  if type(columns) != int or columns <= 0 {
+    fail("\"columns\" must be a positive integer")
+  }
+
+  let absent = if has-key("absent") { value.at("absent") } else { () }
+  if type(absent) != array {
+    fail("\"absent\" must be an array")
+  }
+  for name in absent {
+    if type(name) != str or name.len() == 0 {
+      fail("\"absent\" must contain non-empty strings")
+    }
+  }
+
+  let dislocazione = (
+    columns: columns,
+    rows: rows,
+    absent: absent,
+  )
+  dislocazione
+}
+
 /// Load and validate an exam manifest.
 #let load-manifest(manifest-path) = {
   let descriptor = load-json-object(manifest-path, "manifest")
@@ -105,6 +193,7 @@
     "min-grade",
     "max-grade",
     "grade-rounding",
+    "dislocazione",
   )
   for key in descriptor.keys() {
     if not (key in allowed-keys) {
@@ -180,6 +269,11 @@
   } else {
     resolve-path(base-dir, required-string("test-json"))
   }
+  let dislocazione = if has-key("dislocazione") {
+    load-dislocazione(descriptor.at("dislocazione"), "manifest")
+  } else {
+    none
+  }
   (
     path: path-string(manifest-path),
     base-dir: base-dir,
@@ -202,6 +296,7 @@
     min-grade: min-grade,
     max-grade: max-grade,
     grade-rounding: grade-rounding-value,
+    dislocazione: dislocazione,
   )
 }
 

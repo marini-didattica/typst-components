@@ -42,7 +42,7 @@
 )
 #import "copertina.typ": cover
 #import "codice.typ": crypt-code
-#import "dislocazione.typ": dislocazione
+#import "dislocazione.typ": dislocazione, dislocazione-plan
 #import "programma/lib.typ": (
   copertina-programma,
   registro-sezioni,

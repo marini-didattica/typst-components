@@ -30,14 +30,52 @@
   stroke: none,
 )[]
 
+#let dislocazione-empty-station = table.cell(
+  fill: none,
+  stroke: dislocazione-cell,
+  inset: 8pt,
+)[]
+
+// The manifest stores cells as dictionaries with a `kind`; strings and none are
+// kept as a compatibility layer for older descriptors and hand-written plans.
+#let dislocazione-cell-kind(value) = {
+  if value == none {
+    "space"
+  } else if type(value) == str {
+    "student"
+  } else if type(value) == dictionary {
+    let kind = value.at("kind", default: none)
+    if kind != "student" and kind != "empty" and kind != "space" {
+      panic("dislocazione: cell kind must be student, empty or space")
+    }
+    kind
+  } else {
+    panic("dislocazione: cells must be dictionaries, strings or none")
+  }
+}
+
+#let dislocazione-cell-name(value) = {
+  if value == none {
+    none
+  } else if type(value) == str {
+    value
+  } else if type(value) == dictionary {
+    value.at("name", default: none)
+  } else {
+    none
+  }
+}
+
+/// Render a classroom seating plan from a normalized manifest plan.
+///
+/// The plan is the object returned by `load-manifest(...).dislocazione`.
 /// Render a classroom seating plan.
 ///
-/// `rows` is an array of rows; each cell is a student name or `none` for an
-/// empty desk. Names are uppercased and split on the last space by default;
-/// use `"Surname|Name"` to force the split point.
+/// `rows` is an array of rows. Each cell is a dictionary from the manifest
+/// syntax (`kind: "student"` + `name`, `kind: "empty"` or `kind: "space"`).
+/// Legacy string (student) and `none` (space) cells are also accepted.
 ///
-/// `absent` is a list of raw student names (the same strings used in `rows`).
-/// Those cells get a dashed border.
+/// `absent` is a list of student names; those cells get a dashed border.
 ///
 /// `cattedra` is the number of columns spanned by the top-left desk; pass
 /// `none` to omit it. Numbering is automatic, row-major, and includes absent
@@ -89,8 +127,10 @@
     }
     let found = false
     for row in rows {
-      if name in row {
-        found = true
+      for cell in row {
+        if dislocazione-cell-name(cell) == name {
+          found = true
+        }
       }
     }
     if not found {
@@ -116,11 +156,18 @@
   for row in rows {
     for i in range(column-count) {
       let value = if i < row.len() { row.at(i) } else { none }
+      let kind = dislocazione-cell-kind(value)
 
-      if value == none {
+      if kind == "space" {
         cells.push(dislocazione-empty)
-      } else if type(value) == str {
-        let is-absent = value in absent
+      } else if kind == "empty" {
+        cells.push(dislocazione-empty-station)
+      } else {
+        let name = dislocazione-cell-name(value)
+        if type(name) != str or name.len() == 0 {
+          panic("dislocazione: student cells need a non-empty name")
+        }
+        let is-absent = name in absent
         cells.push(table.cell(
           stroke: if is-absent {
             (
@@ -134,7 +181,7 @@
           inset: 8pt,
           stack(
             spacing: 8pt,
-            dislocazione-name(value, font),
+            dislocazione-name(name, font),
             if numbering {
               text(font: font, size: 8pt)[
                 temi\_#dislocazione-number(n)
@@ -143,8 +190,6 @@
           ),
         ))
         n = n + 1
-      } else {
-        panic("dislocazione: cells must be strings or none")
       }
     }
   }
@@ -157,4 +202,28 @@
     row-gutter: 10pt,
     ..cells,
   ))
+}
+
+/// Render a classroom seating plan from a normalized manifest plan.
+///
+/// The plan is the object returned by `load-manifest(...).dislocazione`.
+#let dislocazione-plan(
+  plan,
+  cattedra: 2,
+  numbering: true,
+  start: 1,
+  font: font-sans,
+) = {
+  if type(plan) != dictionary {
+    panic("dislocazione-plan: plan must be a dictionary")
+  }
+  dislocazione(
+    plan.rows,
+    absent: plan.at("absent", default: ()),
+    columns: plan.at("columns", default: auto),
+    cattedra: cattedra,
+    numbering: numbering,
+    start: start,
+    font: font,
+  )
 }
