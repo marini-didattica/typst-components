@@ -223,28 +223,49 @@ shown below the question header and in the `griglia-voti2` summary table.
 ## Seating plans
 
 `dislocazione` renders a classroom seating table with automatic `temi_XX`
-numbering.
+numbering. Correction manifests store the plan under the `dislocazione` key; use
+`dislocazione-plan` to render the loaded manifest plan directly.
 
 ```typ
-#import "/typst-components/src/lib.typ": dislocazione
+#import "/typst-components/src/lib.typ": (
+  load-manifest, dislocazione, dislocazione-plan,
+)
 
+#let manifest = load-manifest("manifest.json")
+#dislocazione-plan(manifest.dislocazione)
+```
+
+The component also accepts the rows directly. Each cell is a dictionary from
+the manifest syntax: `kind: "student"` with a `name`, `kind: "empty"` for an
+empty desk, or `kind: "space"` for an aisle/unusable spot.
+
+```typ
 #dislocazione(
   (
-    ("Battocletti Alessandro", "Bonetti Alessandra", none),
-    ("Dal Savio Daniele", "Ferrari Carlo", "Filippi Renato"),
+    (
+      (kind: "student", name: "Battocletti Alessandro"),
+      (kind: "student", name: "Bonetti Alessandra"),
+      (kind: "empty"),
+    ),
+    (
+      (kind: "student", name: "Dal Savio Daniele"),
+      (kind: "space"),
+      (kind: "student", name: "Filippi Renato"),
+    ),
   ),
+  columns: 3,
   absent: ("Battocletti Alessandro",),
 )
 ```
 
-- Each row is an array; use `none` for an empty desk.
+- Legacy string cells are read as students and `none` as spaces.
 - `absent` contains the raw student names that should get a dashed border.
 - The cattedra spans the first two columns by default; pass `cattedra: none` to
   omit it or an integer to change the span.
 - Names are uppercased and split on the last space. Use `"Dal Savio|Daniele"` to
   force the line break.
-- Numbering is row-major, skips empty desks, and includes absent students by
-  default. Pass `numbering: false` or `start:` to change that.
+- Numbering is row-major, skips empty desks and spaces, and includes absent
+  students by default. Pass `numbering: false` or `start:` to change that.
 
 ## Usage: programme
 
