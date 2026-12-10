@@ -298,8 +298,8 @@
         display-rows: display-rows,
         total-values: student-rows.map(row => row.total),
         max-points: if max-points == none { exam.total } else { max-points },
-        grade-min: exam.at("grade-min"),
-        grade-max: exam.at("grade-max"),
+        grade-range-min: manifest.at("grade-range-min"),
+        grade-range-max: manifest.at("grade-range-max"),
         laude-threshold: exam.at("laude-threshold"),
         lode-count: student-rows.filter(row => row.total > exam.at("laude-threshold")).len(),
       ))
@@ -325,6 +325,8 @@
     answer-count: answer-count,
     absent: absent,
     excluded: excluded,
+    grade-range-min: manifest.at("grade-range-min"),
+    grade-range-max: manifest.at("grade-range-max"),
     sets: sets,
     set-data: set-data,
     exam: set-data.first().exam,
@@ -366,8 +368,8 @@
   let grade-for(exam, total) = calcola-voto(
     total,
     base: exam.at("laude-threshold"),
-    voto-min: exam.at("grade-min"),
-    voto-max: exam.at("grade-max"),
+    voto-min: stats.grade-range-min,
+    voto-max: stats.grade-range-max,
   )
   let has-lode(exam, total) = total > exam.at("laude-threshold")
   let grade-with-lode(exam, total) = {
@@ -520,17 +522,17 @@
 
     let grade-step = 0.5
     let grade-bucket-count = int(
-      calc.round((set-stats.grade-max - set-stats.grade-min) / grade-step),
+      calc.round((set-stats.grade-range-max - set-stats.grade-range-min) / grade-step),
     ) + 1
     let grade-labels = range(grade-bucket-count).map(i => fmt-stat(
-      set-stats.grade-min + i * grade-step,
+      set-stats.grade-range-min + i * grade-step,
       digits: 1,
     ))
     let grade-counts = {
       let counts = range(grade-bucket-count).map(_ => 0)
       for row in rows {
         let grade = round-half(grade-for(exam, row.total))
-        let index = int(calc.round((grade - set-stats.grade-min) / grade-step))
+        let index = int(calc.round((grade - set-stats.grade-range-min) / grade-step))
         if index >= 0 and index < counts.len() {
           counts.at(index) += 1
         }
@@ -552,7 +554,7 @@
           #display-rows.len() #student-word(display-rows.len()) (
           #rows.len() #student-word(rows.len()) conteggiati) ·
           Punti max #fmt-stat(set-stats.max-points) ·
-          Voti #fmt-stat(set-stats.grade-min)–#fmt-stat(set-stats.grade-max) ·
+          Voti #fmt-stat(set-stats.grade-range-min)–#fmt-stat(set-stats.grade-range-max) ·
           Lode oltre #fmt-stat(set-stats.laude-threshold) ·
           Media #fmt-stat(mean(totals), digits: 1) ·
           Dev. std. #fmt-stat(standard-deviation(totals), digits: 1)
@@ -587,7 +589,7 @@
               ],
               table.cell(fill: palette.tint, align: right)[
                 #text(size: 6.5pt, fill: luma(110))[
-                  #fmt-stat(set-stats.grade-max)
+                  #fmt-stat(set-stats.grade-range-max)
                 ]
               ],
             ),
@@ -648,7 +650,7 @@
             standard sono calcolate sui soli voti conteggiati; le risposte mancanti
             valgono 0. La deviazione standard è quella di popolazione. Il voto
             usa la conversione del descrittore della prova:
-            #fmt-stat(set-stats.grade-min)–#fmt-stat(set-stats.grade-max), con
+            #fmt-stat(set-stats.grade-range-min)–#fmt-stat(set-stats.grade-range-max), con
             base #fmt-stat(set-stats.laude-threshold) punti. La lode scatta solo
             oltre la soglia.
           ],
@@ -704,7 +706,7 @@
           ],
         )
 
-        === Voti (#fmt-stat(set-stats.grade-min)–#fmt-stat(set-stats.grade-max), passo 0,5)
+        === Voti (#fmt-stat(set-stats.grade-range-min)–#fmt-stat(set-stats.grade-range-max), passo 0,5)
 
         #figure(
           align(center)[
@@ -718,7 +720,7 @@
           caption: [
             Distribuzione dei voti del set #upper(set-stats.variant),
             arrotondati al mezzo punto più vicino. Il voto è compresso fra
-            #fmt-stat(set-stats.grade-min) e #fmt-stat(set-stats.grade-max).
+            #fmt-stat(set-stats.grade-range-min) e #fmt-stat(set-stats.grade-range-max).
             #if set-stats.lode-count > 0 [
               #set-stats.lode-count #student-word(set-stats.lode-count) hanno
               raggiunto la lode.

@@ -476,33 +476,14 @@
       }
     }
 
-    let grade-min = if has-key(descriptor, "grade-min") {
-      descriptor.at("grade-min")
-    } else {
-      3
-    }
-    let grade-max = if has-key(descriptor, "grade-max") {
-      descriptor.at("grade-max")
-    } else {
-      10
-    }
     let laude-threshold = if has-key(descriptor, "laude-threshold") {
       descriptor.at("laude-threshold")
     } else {
       total
     }
 
-    if type(grade-min) != int and type(grade-min) != float {
-      fail("grade-min deve essere un numero")
-    }
-    if type(grade-max) != int and type(grade-max) != float {
-      fail("grade-max deve essere un numero")
-    }
     if type(laude-threshold) != int and type(laude-threshold) != float {
       fail("laude-threshold deve essere un numero")
-    }
-    if grade-min >= grade-max {
-      fail("grade-min deve essere minore di grade-max")
     }
     if laude-threshold <= 0 {
       fail("laude-threshold deve essere positivo")
@@ -523,8 +504,6 @@
       categories: resolved-categories,
       total: total,
       max-points: expected,
-      grade-min: grade-min,
-      grade-max: grade-max,
       laude-threshold: laude-threshold,
       descriptor: descriptor,
       base-dir: base-dir,

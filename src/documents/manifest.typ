@@ -188,10 +188,13 @@
     "force-publish",
     "title",
     "subtitle",
+    "comment",
     "import-answers",
     "count-in-stats",
-    "min-grade",
-    "max-grade",
+    "grade-range-min",
+    "grade-range-max",
+    "grade-hard-min",
+    "grade-hard-max",
     "grade-rounding",
     "dislocazione",
   )
@@ -241,10 +244,17 @@
     }
     value
   }
-  let min-grade = optional-number("min-grade")
-  let max-grade = optional-number("max-grade")
-  if min-grade != none and max-grade != none and min-grade > max-grade {
-    fail("\"min-grade\" cannot exceed \"max-grade\"")
+  let grade-range-min = optional-number("grade-range-min")
+  let grade-range-max = optional-number("grade-range-max")
+  let grade-range-min-value = if grade-range-min == none { 3 } else { grade-range-min }
+  let grade-range-max-value = if grade-range-max == none { 10 } else { grade-range-max }
+  if grade-range-min-value >= grade-range-max-value {
+    fail("\"grade-range-min\" must be lower than \"grade-range-max\"")
+  }
+  let grade-hard-min = optional-number("grade-hard-min")
+  let grade-hard-max = optional-number("grade-hard-max")
+  if grade-hard-min != none and grade-hard-max != none and grade-hard-min > grade-hard-max {
+    fail("\"grade-hard-min\" cannot exceed \"grade-hard-max\"")
   }
   let grade-rounding = optional-number("grade-rounding")
   let grade-rounding-value = if grade-rounding == none { 0.5 } else { grade-rounding }
@@ -291,10 +301,13 @@
     force-publish: optional-bool("force-publish", false),
     title: optional-string("title", none),
     subtitle: optional-string("subtitle", none),
+    comment: optional-string("comment", none),
     import-answers: optional-bool("import-answers", true),
     count-in-stats: optional-bool("count-in-stats", true),
-    min-grade: min-grade,
-    max-grade: max-grade,
+    grade-range-min: grade-range-min-value,
+    grade-range-max: grade-range-max-value,
+    grade-hard-min: grade-hard-min,
+    grade-hard-max: grade-hard-max,
     grade-rounding: grade-rounding-value,
     dislocazione: dislocazione,
   )

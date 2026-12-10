@@ -154,19 +154,11 @@ document that imports it:
 Root-relative strings (starting with `/`) remain supported. Relative paths
 inside the descriptor are resolved against the descriptor's directory.
 
-The descriptor may also configure grading for its correction sheets:
-
-```json
-{
-  "grade-min": 3,
-  "grade-max": 10,
-  "laude-threshold": 110
-}
-```
-
-`grade-min` defaults to `3`, `grade-max` to `10`, and `laude-threshold` to the
-selected set's maximum score. Scores are mapped from `0..laude-threshold` onto
-`grade-min..grade-max`; scores above the threshold add “e lode”.
+The descriptor controls the conversion base with `laude-threshold`, which
+defaults to the selected set's maximum score. Scores are mapped from
+`0..laude-threshold`; scores above the threshold add “e lode”. The output range
+of the conversion lives in the correction manifest, because it is a cohort-level
+choice: see `grade-range-min`/`grade-range-max` below.
 
 ### Set-conditional content
 
@@ -391,17 +383,23 @@ folder already exists the build fails, unless `"force-publish": true` replaces
 its whole content. Present students are inferred from the correction
 descriptors: a missing `correzioni/<student>.json` means that student did not
 sit the exam, so the manifest does not need an `absent` list.
-`title`, `subtitle` and `import-answers` are optional defaults. The legacy
-`test-json` field still accepts an explicit path.
+`title`, `subtitle` and `import-answers` are optional defaults. `comment` adds
+a general note at the start of every correction PDF and supports Typst markup.
+The legacy `test-json` field still accepts an explicit path.
 
 `count-in-stats` defaults to `true`; set it to `false` to keep the corrections
 out of the class statistics. A single correction can override it.
 
-`min-grade` and `max-grade` are hard bounds applied to the converted grade,
-after the normal `grade-min`/`grade-max` conversion. A grade below `min-grade`
-is raised to it, and a grade above `max-grade` is lowered to it. They do not
-shift the whole scale; leave them out to keep the conversion unchanged. They
-are cohort-wide and cannot be overridden by a single correction.
+`grade-range-min` and `grade-range-max` define the range the raw score is
+compressed onto. They default to `3` and `10`, so scores are mapped from
+`0..laude-threshold` onto `grade-range-min..grade-range-max`; scores above the
+threshold add “e lode”. They shift the whole conversion scale.
+
+`grade-hard-min` and `grade-hard-max` are hard bounds applied after that
+conversion. A grade below `grade-hard-min` is raised to it, and a grade above
+`grade-hard-max` is lowered to it. They do not shift the whole scale; leave them
+out to keep the conversion unchanged. All four are cohort-wide and cannot be
+overridden by a single correction.
 
 `grade-rounding` sets the step used for the final “Il tuo voto” shown under the
 correction header. It defaults to `0.5`, so `8.2` becomes `8`, `5.3` becomes
@@ -442,7 +440,7 @@ a number or `[number, reason]`:
 ```
 
 The reason is shown under the final grade in the correction PDF. The override is
-applied after the manifest `min-grade`/`max-grade` bounds and wins over them.
+applied after the manifest `grade-hard-min`/`grade-hard-max` bounds and wins over them.
 
 A student who sat another section's test can override the manifest default:
 
@@ -471,7 +469,7 @@ answers from different tests are never compared with each other.
   `count-in-stats` can override the manifest defaults per correction.
 - `grade-override` overrides the final grade per correction, after the manifest
   bounds; it accepts a number or `[number, reason]`.
-- `min-grade` and `max-grade` are cohort-wide manifest settings, not per
+- `grade-hard-min` and `grade-hard-max` are cohort-wide manifest settings, not per
   correction.
 - `comment` is interpreted as Typst markup and rendered with `commento`.
 

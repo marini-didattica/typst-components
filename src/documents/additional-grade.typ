@@ -76,10 +76,10 @@
   let title = required-string("title")
   let publish = optional-bool("publish", true)
   let count-in-stats = optional-bool("count-in-stats", true)
-  let min-grade = optional-number("min-grade")
-  let max-grade = optional-number("max-grade")
-  if min-grade != none and max-grade != none and min-grade > max-grade {
-    fail("\"min-grade\" non può superare \"max-grade\"")
+  let grade-hard-min = optional-number("grade-hard-min")
+  let grade-hard-max = optional-number("grade-hard-max")
+  if grade-hard-min != none and grade-hard-max != none and grade-hard-min > grade-hard-max {
+    fail("\"grade-hard-min\" non può superare \"grade-hard-max\"")
   }
 
   let entries = descriptor.at(student, default: none)
@@ -110,11 +110,11 @@
     fail("il voto " + str(index + 1) + ".grade deve essere un numero")
   }
   let grade = raw-grade
-  if min-grade != none {
-    grade = calc.max(grade, min-grade)
+  if grade-hard-min != none {
+    grade = calc.max(grade, grade-hard-min)
   }
-  if max-grade != none {
-    grade = calc.min(grade, max-grade)
+  if grade-hard-max != none {
+    grade = calc.min(grade, grade-hard-max)
   }
 
   let entry-date = date

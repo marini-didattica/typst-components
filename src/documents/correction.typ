@@ -170,6 +170,7 @@
 
   let date = optional-string(descriptor, "date", manifest.date, "descriptor")
   let annotation = optional-string(descriptor, "annotation", none, "descriptor")
+  let comment = manifest.comment
   let default-title = if manifest.title == none {
     "Correzione — " + exam.metadata.title
   } else {
@@ -350,20 +351,22 @@
     )
   }
 
+  let grade-range-min = manifest.at("grade-range-min")
+  let grade-range-max = manifest.at("grade-range-max")
   let grade-auto = calcola-voto(
     total,
     base: exam.at("laude-threshold"),
-    voto-min: exam.at("grade-min"),
-    voto-max: exam.at("grade-max"),
+    voto-min: grade-range-min,
+    voto-max: grade-range-max,
   )
-  let min-grade = manifest.at("min-grade")
-  let max-grade = manifest.at("max-grade")
+  let grade-hard-min = manifest.at("grade-hard-min")
+  let grade-hard-max = manifest.at("grade-hard-max")
   let grade-bounded = grade-auto
-  if min-grade != none {
-    grade-bounded = calc.max(grade-bounded, min-grade)
+  if grade-hard-min != none {
+    grade-bounded = calc.max(grade-bounded, grade-hard-min)
   }
-  if max-grade != none {
-    grade-bounded = calc.min(grade-bounded, max-grade)
+  if grade-hard-max != none {
+    grade-bounded = calc.min(grade-bounded, grade-hard-max)
   }
 
   let override = grade-override-of(descriptor, "descriptor")
@@ -388,9 +391,9 @@
       "Voto finale impostato manualmente: " + override.reason
     }
   } else if grade-adjustment == "raised" {
-    "Voto convertito " + fmt-voto(grade-auto) + "; alzato al minimo consentito di " + fmt-voto(min-grade) + "."
+    "Voto convertito " + fmt-voto(grade-auto) + "; alzato al minimo consentito di " + fmt-voto(grade-hard-min) + "."
   } else if grade-adjustment == "lowered" {
-    "Voto convertito " + fmt-voto(grade-auto) + "; abbassato al massimo consentito di " + fmt-voto(max-grade) + "."
+    "Voto convertito " + fmt-voto(grade-auto) + "; abbassato al massimo consentito di " + fmt-voto(grade-hard-max) + "."
   } else {
     none
   }
@@ -412,6 +415,11 @@
     count-in-stats: count-in-stats,
     publish: publish,
     annotation: annotation,
+    comment: comment,
+    grade-range-min: grade-range-min,
+    grade-range-max: grade-range-max,
+    grade-hard-min: manifest.at("grade-hard-min"),
+    grade-hard-max: manifest.at("grade-hard-max"),
     grade-auto: grade-auto,
     grade-final: grade-final,
     grade-final-rounded: grade-final-rounded,
@@ -446,12 +454,16 @@
     title: correction.title,
     subtitle: correction.subtitle,
     base: exam.laude-threshold,
-    voto-min: exam.grade-min,
-    voto-max: exam.grade-max,
+    voto-min: correction.at("grade-range-min"),
+    voto-max: correction.at("grade-range-max"),
     lode-soglia: exam.laude-threshold,
     voci: (),
     voto-convertito: correction.at("grade-auto"),
   )
+
+  if correction.comment != none and correction.comment.len() > 0 [
+    #commento(eval(correction.comment, mode: "markup"))
+  ]
 
   block(below: spazio.lg)[
     #text(size: 24pt, weight: 800, fill: palette.accent-dark)[
@@ -494,8 +506,8 @@
   griglia-correzioni2(
     correction.categories,
     base: exam.laude-threshold,
-    voto-min: exam.grade-min,
-    voto-max: exam.grade-max,
+    voto-min: correction.at("grade-range-min"),
+    voto-max: correction.at("grade-range-max"),
     lode-soglia: exam.laude-threshold,
     titolo: "Riepilogo dei punteggi",
   )
