@@ -129,6 +129,7 @@
     "count-in-stats",
     "grade-override",
     "annotation",
+    "comment",
     "date",
     "title",
     "subtitle",
@@ -170,7 +171,7 @@
 
   let date = optional-string(descriptor, "date", manifest.date, "descriptor")
   let annotation = optional-string(descriptor, "annotation", none, "descriptor")
-  let comment = manifest.comment
+  let comment = optional-string(descriptor, "comment", none, "descriptor")
   let default-title = if manifest.title == none {
     "Correzione — " + exam.metadata.title
   } else {

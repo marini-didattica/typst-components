@@ -383,9 +383,8 @@ folder already exists the build fails, unless `"force-publish": true` replaces
 its whole content. Present students are inferred from the correction
 descriptors: a missing `correzioni/<student>.json` means that student did not
 sit the exam, so the manifest does not need an `absent` list.
-`title`, `subtitle` and `import-answers` are optional defaults. `comment` adds
-a general note at the start of every correction PDF and supports Typst markup.
-The legacy `test-json` field still accepts an explicit path.
+`title`, `subtitle` and `import-answers` are optional defaults. The legacy
+`test-json` field still accepts an explicit path.
 
 `count-in-stats` defaults to `true`; set it to `false` to keep the corrections
 out of the class statistics. A single correction can override it.
@@ -415,6 +414,7 @@ come from the class manifest.
 ```json
 {
   "set": "a",
+  "comment": "Buon lavoro, cura meglio i commenti al codice.",
   "exercises": {
     "E1": {
       "answer-file": "esercizio1.py",
@@ -471,7 +471,10 @@ answers from different tests are never compared with each other.
   bounds; it accepts a number or `[number, reason]`.
 - `grade-hard-min` and `grade-hard-max` are cohort-wide manifest settings, not per
   correction.
-- `comment` is interpreted as Typst markup and rendered with `commento`.
+- `comment` at the descriptor top level adds a general Typst-markup note at the
+  start of the correction PDF, rendered with `commento`.
+- Each exercise `comment` is interpreted as Typst markup and rendered with
+  `commento`.
 
 An entry point only needs the descriptor path:
 
