@@ -365,7 +365,7 @@ correction defaults:
   "version": 1,
   "test": "1-prova-1a",
   "date": "2026-10-20",
-  "publish": true,
+  "publish": "on",
   "title": "Correzione — Simulazione 1"
 }
 ```
@@ -375,16 +375,18 @@ correction defaults:
 `../../../tests`, relative to `admin/corrections/<class>/<cohort>/`, and can be
 overridden with the optional `tests-root` field. `answer-folder` defaults to
 `risposte` and is resolved relative to the manifest; the student slug is
-appended automatically. `publish` defaults to `false`; when the site build sees
-`"publish": true`, it copies the student's answers into `le-tue-risposte/` and
-generates `correzione.pdf` in a folder named by `name` (default: the correction
-folder, e.g. `prova-1`) inside every present student's private area. If that
-folder already exists the build fails, unless `"force-publish": true` replaces
-its whole content. Present students are inferred from the correction
-descriptors: a missing `correzioni/<student>.json` means that student did not
-sit the exam, so the manifest does not need an `absent` list.
-`title`, `subtitle` and `import-answers` are optional defaults. The legacy
-`test-json` field still accepts an explicit path.
+appended automatically. `publish` accepts `"on"`, `"off"` and `"grade-only"`
+(booleans are still accepted for backwards compatibility) and defaults to
+`"off"`. With `"publish": "on"` the site build copies the student's answers into
+`le-tue-risposte/` and generates `correzione.pdf` in a folder named by `name`
+(default: the correction folder, e.g. `prova-1`) inside every present student's
+private area; `"grade-only"` shows the grade in the student's private area but
+uploads no folder or PDF. If that folder already exists the build fails, unless
+`"force-publish": true` replaces its whole content. Present students are
+inferred from the correction descriptors: a missing `correzioni/<student>.json`
+means that student did not sit the exam, so the manifest does not need an
+`absent` list. `title`, `subtitle` and `import-answers` are optional defaults.
+The legacy `test-json` field still accepts an explicit path.
 
 `count-in-stats` defaults to `true`; set it to `false` to keep the corrections
 out of the class statistics. A single correction can override it.
@@ -466,7 +468,8 @@ answers from different tests are never compared with each other.
   score of 0.
 - Non-null entries require `answer-file` and `score`.
 - `date`, `title`, `subtitle`, `import-answers`, `publish` and
-  `count-in-stats` can override the manifest defaults per correction.
+  `count-in-stats` can override the manifest defaults per correction. The
+  per-correction `publish` accepts the same `on`/`off`/`grade-only` values.
 - `grade-override` overrides the final grade per correction, after the manifest
   bounds; it accepts a number or `[number, reason]`.
 - `grade-hard-min` and `grade-hard-max` are cohort-wide manifest settings, not per

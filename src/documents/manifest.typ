@@ -15,6 +15,22 @@
   if parts.len() <= 1 { name } else { parts.slice(0, -1).join(".") }
 }
 
+/// Normalise a `publish` value to `"on"`, `"off"` or `"grade-only"`.
+///
+/// Booleans stay accepted for backwards compatibility (`true` -> `"on"`,
+/// `false` -> `"off"`).
+#let publish-state(value, label) = {
+  if type(value) == bool {
+    if value { "on" } else { "off" }
+  } else if type(value) == str and (
+    value == "on" or value == "off" or value == "grade-only"
+  ) {
+    value
+  } else {
+    panic(label + " deve essere \"on\", \"off\", \"grade-only\" oppure un booleano")
+  }
+}
+
 /// Turn a folder slug such as `battocletti-alessandro` into a display name.
 #let name-from-slug(value) = {
   value
@@ -295,7 +311,11 @@
       optional-string("answer-folder", "risposte"),
     ),
     date: required-string("date"),
-    publish: optional-bool("publish", false),
+    publish: if has-key("publish") {
+      publish-state(descriptor.at("publish"), "\"publish\"")
+    } else {
+      "off"
+    },
     name: optional-string("name", file-name(base-dir)),
     force-publish: optional-bool("force-publish", false),
     title: optional-string("title", none),

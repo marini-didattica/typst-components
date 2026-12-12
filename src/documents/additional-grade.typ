@@ -1,7 +1,13 @@
 // JSON-driven individual grades without a test correction.
 
 #import "exam.typ": parent-path, path-string
-#import "manifest.typ": file-name, load-roster, roster-entry, student-name-from-entry
+#import "manifest.typ": (
+  file-name,
+  load-roster,
+  publish-state,
+  roster-entry,
+  student-name-from-entry,
+)
 #import "../components/lib.typ": fmt-voto, titolo-griglia
 #import "../theme/esame.typ": theme
 #import "../theme/labels.typ": etichetta
@@ -74,7 +80,11 @@
 
   let date = required-string("date")
   let title = required-string("title")
-  let publish = optional-bool("publish", true)
+  let publish = if has-key(descriptor, "publish") {
+    publish-state(descriptor.at("publish"), "\"publish\"")
+  } else {
+    "on"
+  }
   let count-in-stats = optional-bool("count-in-stats", true)
   let grade-hard-min = optional-number("grade-hard-min")
   let grade-hard-max = optional-number("grade-hard-max")
@@ -93,6 +103,13 @@
   let entry = entries.at(index)
   if not is-dict(entry) {
     fail("il voto " + str(index + 1) + " di \"" + student + "\" non è un oggetto")
+  }
+
+  if has-key(entry, "publish") {
+    publish = publish-state(
+      entry.at("publish"),
+      "il voto " + str(index + 1) + " di \"" + student + "\".publish",
+    )
   }
 
   let allowed-entry-keys = ("date", "publish", "count-in-stats", "grade", "comment")

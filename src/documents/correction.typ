@@ -9,6 +9,7 @@
   load-manifest,
   load-roster,
   manifest-path-for,
+  publish-state,
   resolve-test,
   roster-entry,
   student-name-from-entry,
@@ -162,12 +163,11 @@
     manifest.count-in-stats,
     "descriptor",
   )
-  let publish = optional-bool(
-    descriptor,
-    "publish",
-    manifest.publish,
-    "descriptor",
-  )
+  let publish = if has-key(descriptor, "publish") {
+    publish-state(descriptor.at("publish"), "descriptor.publish")
+  } else {
+    manifest.publish
+  }
 
   let date = optional-string(descriptor, "date", manifest.date, "descriptor")
   let annotation = optional-string(descriptor, "annotation", none, "descriptor")
@@ -437,11 +437,13 @@
   correction-path,
   manifest-file: none,
   students-json: "/content/students.json",
+  read-answer-files: true,
 ) = {
   let correction = load-correction(
     correction-path,
     manifest-file: manifest-file,
     students-json: students-json,
+    read-answer-files: read-answer-files,
   )
   let exam = correction.exam
 
